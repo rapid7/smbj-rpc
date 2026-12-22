@@ -52,4 +52,17 @@ public class Test_BindResponse {
         assertEquals(4096, response.getMaxXmitFrag());
         assertEquals(4096, response.getMaxRecvFrag());
     }
+
+    @Test
+    public void ackResponseWithHighBitFragSizes() throws IOException {
+        // Same Bind_ack as above, but with Max Xmit Frag: 65448 (0xFFA8) and Max Recv Frag: 65535 (0xFFFF).
+        // Both fields are u_int16 and must not be read as signed shorts.
+        final BindResponse response = new BindResponse();
+
+        response.fromHexString("05000c03100000004400000001000000a8ffffffa52100000d005c504950455c77696e72656700000100000000000000045d888aeb1cc9119fe808002b10486002000000");
+
+        assertTrue(response.isACK());
+        assertEquals(65448, response.getMaxXmitFrag());
+        assertEquals(65535, response.getMaxRecvFrag());
+    }
 }

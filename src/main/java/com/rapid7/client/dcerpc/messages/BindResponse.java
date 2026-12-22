@@ -103,8 +103,8 @@ import static com.rapid7.client.dcerpc.PDUType.BIND_NAK;
  * @see <a href=http://pubs.opengroup.org/onlinepubs/009629399/chap12.htm>CDE 1.1: Remote Procedure Call</a>
  */
 public final class BindResponse extends Header {
-    private short maxXmitFrag;
-    private short maxRecvFrag;
+    private int maxXmitFrag;
+    private int maxRecvFrag;
 
     public boolean isACK() {
         return BIND_ACK.equals(getPDUType());
@@ -114,19 +114,19 @@ public final class BindResponse extends Header {
         return BIND_NAK.equals(getPDUType());
     }
 
-    public short getMaxXmitFrag() {
+    public int getMaxXmitFrag() {
         return maxXmitFrag;
     }
 
-    public short getMaxRecvFrag() {
+    public int getMaxRecvFrag() {
         return maxRecvFrag;
     }
 
-    public void setMaxXmitFrag(final short maxXmitFrag) {
+    public void setMaxXmitFrag(final int maxXmitFrag) {
         this.maxXmitFrag = maxXmitFrag;
     }
 
-    public void setMaxRecvFrag(final short maxRecvFrag) {
+    public void setMaxRecvFrag(final int maxRecvFrag) {
         this.maxRecvFrag = maxRecvFrag;
     }
 
@@ -155,8 +155,8 @@ public final class BindResponse extends Header {
 
         switch (getPDUType()) {
             case BIND_ACK:
-                maxXmitFrag = packetIn.readShort();
-                maxRecvFrag = packetIn.readShort();
+                maxXmitFrag = packetIn.readUnsignedShort();
+                maxRecvFrag = packetIn.readUnsignedShort();
                 packetIn.fullySkipBytes(getFragLength() - 20);
                 break;
             case BIND_NAK:

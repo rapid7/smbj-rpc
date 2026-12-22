@@ -62,6 +62,11 @@ public abstract class RPCTransport implements Transport {
             throw new IOException(String.format("BIND %s (%s) failed.", abstractSyntax.getName(), abstractSyntax.getRepr()));
         }
 
+        if (response.getMaxXmitFrag() <= 0 || response.getMaxRecvFrag() <= 0) {
+            throw new IOException(String.format("BIND %s (%s) returned an invalid fragment size (max xmit %d, max recv %d).",
+                    abstractSyntax.getName(), abstractSyntax.getRepr(), response.getMaxXmitFrag(), response.getMaxRecvFrag()));
+        }
+
         setMaxXmitFrag(response.getMaxXmitFrag());
         setMaxRecvFrag(response.getMaxRecvFrag());
     }
