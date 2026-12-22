@@ -82,6 +82,65 @@ public class Test_RPCTransport {
     }
 
     @Test
+    public void bindACKWithHighBitFragSizes() throws IOException {
+        // Bind_ack with Max Xmit Frag 65448 (0xFFA8) and Max Recv Frag 65535 (0xFFFF).
+        final byte[] responseBytes = Hex.decode("05000c03100000001400000001000000a8ffffff");
+
+        final Response callResponse = new Response();
+        callResponse.setPFCFlags(EnumSet.of(PFCFlag.FIRST_FRAGMENT, PFCFlag.LAST_FRAGMENT));
+        callResponse.setStub(new byte[0]);
+        final byte[] callResponseBytes = Hex.decode(callResponse.toHexString());
+
+        final RPCTransport transport = new TestRPCTransport() {
+            @Override
+            public int transact(final byte[] packetOut, final byte[] packetIn) throws IOException {
+                final byte[] bytes = packetIn.length == 16384 ? responseBytes : callResponseBytes;
+                assertEquals(16384 == packetIn.length ? 16384 : 65448, packetIn.length);
+                System.arraycopy(bytes, 0, packetIn, 0, bytes.length);
+                return bytes.length;
+            }
+        };
+
+        transport.bind(Interface.WINREG_V1_0, Interface.NDR_32BIT_V2);
+
+        assertEquals(65448, transport.getMaxXmitFrag());
+        assertEquals(65535, transport.getMaxRecvFrag());
+
+        @SuppressWarnings("unchecked") final RequestCall<RequestResponse> requestCall = mock(RequestCall.class);
+        final RequestResponse responseObject = mock(RequestResponse.class);
+        when(requestCall.getOpNum()).thenReturn((short) 1);
+        when(requestCall.getStub()).thenReturn(new byte[0]);
+        when(requestCall.getResponseObject()).thenReturn(responseObject);
+
+        assertEquals(responseObject, transport.call(requestCall));
+    }
+
+    @Test
+    public void bindACKWithZeroFragSizeFails() throws IOException {
+        final BindResponse response = new BindResponse();
+
+        response.setPDUType(PDUType.BIND_ACK);
+        response.setPFCFlags(EnumSet.of(PFCFlag.FIRST_FRAGMENT, PFCFlag.LAST_FRAGMENT));
+        response.setMaxXmitFrag((short) 0);
+        response.setMaxRecvFrag((short) 4096);
+
+        final byte[] responseBytes = Hex.decode(response.toHexString());
+
+        final RPCTransport transport = new TestRPCTransport() {
+            @Override
+            public int transact(final byte[] packetOut, final byte[] packetIn) throws IOException {
+                System.arraycopy(responseBytes, 0, packetIn, 0, responseBytes.length);
+                return responseBytes.length;
+            }
+        };
+
+        thrown.expect(IOException.class);
+        thrown.expectMessage("returned an invalid fragment size (max xmit 0, max recv 4096).");
+
+        transport.bind(Interface.WINREG_V1_0, Interface.NDR_32BIT_V2);
+    }
+
+    @Test
     public void bindNAK() throws IOException {
         final BindRequest request = new BindRequest(16384, 16384, Interface.WINREG_V1_0, Interface.NDR_32BIT_V2);
 
